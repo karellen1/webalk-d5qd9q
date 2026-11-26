@@ -204,6 +204,39 @@
     if (state.pollTimer) clearInterval(state.pollTimer);
     if (state.refreshTimer) clearInterval(state.refreshTimer);
   }
+  async function loadTags() {
+    const session = state.session;
+    try {
+      const tags = await api('/tags');
+      if (session !== state.session) return;
+      $('tagList').replaceChildren(...tags.map(tag => {
+        const item = document.createElement('li');
+        item.textContent = tag.name;
+        return item;
+      }));
+      $('tagStatus').textContent = tags.length ? '' : 'Még nincs saját címkéd.';
+    } catch (err) {
+      if (session === state.session) $('tagStatus').textContent = err.message;
+    }
+  }
+
+  async function createTag(event) {
+    event.preventDefault();
+    const session = state.session;
+    const button = event.currentTarget.querySelector('button');
+    button.disabled = true;
+    try {
+      await json('/tags', { name: $('tagName').value.trim() });
+      if (session !== state.session) return;
+      $('tagName').value = '';
+      await loadTags();
+    } catch (err) {
+      if (session === state.session) $('tagStatus').textContent = err.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function hideLogin(session) {
     state.session = session;
     $('loginBackdrop').hidden = true;
@@ -212,6 +245,10 @@
     $('tenantName').textContent = session.email || '—';
     $('userAvatar').textContent = (session.client || 'M').trim()[0].toLocaleUpperCase('hu-HU');
     $('stateTenant').textContent = 'Egy központi API-kulcs';
+    $('tagForm').reset();
+    $('tagList').replaceChildren();
+    $('tagStatus').textContent = '';
+    loadTags();
     loadRecent(); renderJobLists();
     refreshMyMeetings();
     refreshAll();
@@ -1108,6 +1145,7 @@
         for(const other of ['voiceConsentSegments','voiceConsentMatching'])$(other).checked=state.voiceConsent;
       });
     }
+    $('tagForm').addEventListener('submit', createTag);
     $('downloadSegments').addEventListener('click',()=>download(`szakaszok_${state.currentJobId || 'megbeszeles'}.json`,state.lastSegments.length?JSON.stringify(state.lastSegments,null,2):'', 'application/json;charset=utf-8'));
     $('suggestBtn').addEventListener('click',()=>suggestPeople());
     $('approveBtn').addEventListener('click',approveMatches);

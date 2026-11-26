@@ -167,6 +167,15 @@ using (var scope = app.Services.CreateScope())
     await db.Database.EnsureCreatedAsync();
     // Meglévő Identity SQLite DB esetén az EnsureCreated nem hozza létre az új táblát.
     // Ezért a job-tulajdonosi nyilvántartást idempotensen külön is létrehozzuk.
+    await db.Database.ExecuteSqlRawAsync("""
+        CREATE TABLE IF NOT EXISTS MeetingTags (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            OwnerId TEXT NOT NULL,
+            Name TEXT NOT NULL,
+            NormalizedName TEXT NOT NULL);
+        CREATE UNIQUE INDEX IF NOT EXISTS IX_MeetingTags_OwnerId_NormalizedName
+            ON MeetingTags (OwnerId, NormalizedName);
+        """);
     await db.Database.ExecuteSqlRawAsync(@"CREATE TABLE IF NOT EXISTS MeetingJobs (
         Id TEXT NOT NULL PRIMARY KEY,
         OwnerId TEXT NOT NULL,

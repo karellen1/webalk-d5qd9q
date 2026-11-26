@@ -72,6 +72,15 @@
         <section class="view is-visible" data-view="dashboard" aria-labelledby="dashboardTitle">
           <div class="hero"><div class="hero-pattern"></div><div class="hero-body"><span class="eyebrow light"><svg><use href="#i-spark"/></svg> OFFLINE AI · MEETINGNOTES</span><h1 id="dashboardTitle">A megbeszélésekből<br><em>használható tudás.</em></h1><p>Rögzítsd vagy töltsd fel a hanganyagot. A Whisper átiratot készít, a pyannote elkülöníti a beszélőket, a Qwen pedig elkészíti az összesítőt.</p><div class="hero-actions"><button class="btn btn-white" data-action="go-record"><svg><use href="#i-mic"/></svg> Hangfelvétel indítása</button><button class="btn btn-outline-light" data-action="go-upload"><svg><use href="#i-upload"/></svg> Fájl feltöltése</button></div></div><div class="hero-decoration" aria-hidden="true"><div class="hero-orb"><svg><use href="#i-wave"/></svg></div><div class="hero-float float-1"><svg><use href="#i-file"/></svg> Magyar átirat</div><div class="hero-float float-2"><svg><use href="#i-spark"/></svg> AI összesítő</div></div></div>
           <div class="stats-grid"><article class="stat-card"><div class="stat-icon soft-green"><svg><use href="#i-wave"/></svg></div><div><span>Feldolgozás alatt</span><b id="statRunning">—</b><small>Jelenlegi munkafolyamat</small></div></article><article class="stat-card"><div class="stat-icon soft-gold"><svg><use href="#i-clock"/></svg></div><div><span>Sorban előtted</span><b id="statAhead">—</b><small>A kiválasztott munkánál</small></div></article><article class="stat-card"><div class="stat-icon soft-mint"><svg><use href="#i-users"/></svg></div><div><span>Beszélőprofilok</span><b id="statPeople">—</b><small>Az alkalmazás adatbázisában</small></div></article><article class="stat-card"><div class="stat-icon soft-blue"><svg><use href="#i-headphones"/></svg></div><div><span>Tárolt hangminták</span><b id="statSamples">—</b><small>Maximum 20 / személy</small></div></article></div>
+          <section class="panel padded" aria-labelledby="tagsTitle">
+            <h2 id="tagsTitle">Saját címkék</h2>
+            <form id="tagForm">
+              <label class="field">Új címke neve<input id="tagName" required maxlength="50"></label>
+              <button class="btn btn-soft" type="submit">Címke létrehozása</button>
+            </form>
+            <p id="tagStatus" role="status"></p>
+            <ul id="tagList"></ul>
+          </section>
           <div class="section-head"><div><h2>Legutóbbi megbeszélések</h2><p>A böngészőben megjegyzett feladatazonosítók, a szerverről lekért aktuális állapottal.</p></div><button class="link-btn" data-nav="results">Összes megnyitása <svg><use href="#i-arrow"/></svg></button></div>
           <div class="panel job-list" id="dashboardJobs"><div class="empty"><svg><use href="#i-file"/></svg><b>Még nincs megjeleníthető megbeszélés</b><span>Indítsd el az első hangfeldolgozást.</span></div></div>
         </section>
