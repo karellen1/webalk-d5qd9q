@@ -1,0 +1,14 @@
+.vs/
+bin/
+obj/
+publish/
+private/
+*.sqlite*
+*.db
+*.user
+*.suo
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+OmegaAI_Install_API/config/settings.json
