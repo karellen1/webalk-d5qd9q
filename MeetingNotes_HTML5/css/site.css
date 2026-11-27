@@ -118,3 +118,7 @@
 .meeting-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
 .meeting-tag { font: inherit; font-size: .8rem; cursor: pointer; border: 1px solid #aac6b4; border-radius: 1rem; padding: .15rem .6rem; color: #165237; background: white; }
 .meeting-tag[aria-pressed="true"] { background: #e3f4e8; border-color: #428454; font-weight: 600; }
+
+.tag-filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0; }
+.tag-filter .field { width: min(100%, 20rem); margin: 0; }
+.tag-filter [hidden] { display: none; }

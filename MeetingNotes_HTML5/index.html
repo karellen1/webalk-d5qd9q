@@ -83,6 +83,13 @@
             <ul id="tagList"></ul>
           </section>
           <div class="section-head"><div><h2>Legutóbbi megbeszélések</h2><p>A böngészőben megjegyzett feladatazonosítók, a szerverről lekért aktuális állapottal.</p></div><button class="link-btn" data-nav="results">Összes megnyitása <svg><use href="#i-arrow"/></svg></button></div>
+          <div class="tag-filter">
+            <label class="field">Szűrés címke szerint
+              <input type="search" data-tag-filter list="meetingTagNames" placeholder="Címke keresése" autocomplete="off">
+            </label>
+            <button type="button" class="btn btn-subtle" data-clear-tag-filter hidden>Szűrő törlése</button>
+          </div>
+          <datalist id="meetingTagNames"></datalist>
           <div class="panel job-list" id="dashboardJobs"><div class="empty"><svg><use href="#i-file"/></svg><b>Még nincs megjeleníthető megbeszélés</b><span>Indítsd el az első hangfeldolgozást.</span></div></div>
         </section>
 
@@ -98,6 +105,12 @@
         <section class="view" data-view="results" aria-labelledby="resultsTitle"><div class="page-heading with-action"><div><span class="eyebrow">ÁTIRATOK ÉS ÖSSZESÍTŐK</span><h1 id="resultsTitle">Feldolgozott megbeszélések</h1><p>Élő előrehaladás, magyar átirat, beszélők és Qwen-összesítő egy felületen.</p></div><button class="btn btn-soft" data-action="go-upload"><svg><use href="#i-plus"/></svg> Új feltöltés</button></div>
           <div class="panel lookup-panel"><label class="field field-inline">Feladatazonosító<input id="lookupJob" placeholder="32 karakteres OmegaAI job ID" autocomplete="off" spellcheck="false"></label><button class="btn btn-primary" id="lookupBtn">Megnyitás</button></div>
           <div class="list-tools"><button type="button" id="restoreHiddenJobs" class="btn btn-subtle" hidden>Elrejtett bejegyzések visszaállítása</button></div>
+          <div class="tag-filter">
+            <label class="field">Szűrés címke szerint
+              <input type="search" data-tag-filter list="meetingTagNames" placeholder="Címke keresése" autocomplete="off">
+            </label>
+            <button type="button" class="btn btn-subtle" data-clear-tag-filter hidden>Szűrő törlése</button>
+          </div>
           <div class="panel job-list" id="resultsJobs"></div>
           <div class="panel padded job-detail" id="jobDetail" hidden><div class="detail-header"><div><span class="eyebrow" id="detailJobId">FELADAT</span><h2 id="detailTitle">Megbeszélés</h2></div><div class="detail-actions"><button class="btn btn-subtle" id="refreshJob"><svg><use href="#i-refresh"/></svg> Frissítés</button><button class="btn btn-subtle" id="cancelJob"><svg><use href="#i-close"/></svg> Megszakítás</button><button class="btn btn-danger" type="button" id="deleteCurrentJob"><svg><use href="#i-trash"/></svg> Törlés</button></div></div>
             <div class="processing-banner"><div class="processing-top"><span id="jobStatusBadge" class="status-badge">Várakozás</span><span id="jobPercent" class="big-percent">0%</span></div><div class="progress-track big"><span id="jobProgressBar" style="width:0%"></span></div><p id="jobStageText">Feldolgozásra vár...</p><div class="progress-meta" id="jobProgressMeta"></div></div>

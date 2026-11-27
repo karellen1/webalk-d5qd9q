@@ -43,6 +43,7 @@
   };
   const state = {
     tags: [],
+    tagFilter: '',
     session: null, view: 'dashboard', currentJob: null, currentJobId: null,
     lastSegments: [], transcript: '', summary: '', suggestions: {}, approvedNames: {},
     people: [], selectedPersonId: null, chosenMeetingFile: null, recordedSampleFile: null,
@@ -198,6 +199,8 @@
     if (mode==='change') return; // a bejelentkezett felhasználó profilja marad
     state.session = null;
     state.tags = [];
+    setTagFilter('');
+    $('meetingTagNames').replaceChildren();
     state.currentJob = null; state.currentJobId = null; state.people = []; state.recent = [];
     state.lastSegments = []; state.transcript = ''; state.summary = '';
     $('jobDetail').hidden = true; $('sampleManager').hidden = true;
@@ -212,6 +215,7 @@
       const tags = await api('/tags');
       if (session !== state.session) return;
       state.tags = tags;
+      $('meetingTagNames').replaceChildren(...tags.map(tag => new Option(tag.name, tag.name)));
       renderJobLists();
       $('tagList').replaceChildren(...tags.map(tag => {
         const item = document.createElement('li');
@@ -482,14 +486,38 @@
     }
   }
 
+  function setTagFilter(value) {
+    state.tagFilter = value;
+    document.querySelectorAll('[data-tag-filter]').forEach(input => {
+      if (input.value !== value) input.value = value;
+    });
+    document.querySelectorAll('[data-clear-tag-filter]').forEach(button => {
+      button.hidden = !value;
+    });
+    renderJobLists();
+  }
+
+  function filterMeetingsByTag(meetings, tags, value) {
+    const normalize = text => text.trim().normalize().toLocaleLowerCase('hu');
+    const query = normalize(value);
+    if (!query) return meetings;
+    const exact = tags.find(tag => normalize(tag.name) === query);
+    const matches = exact ? [exact] : tags.filter(tag => normalize(tag.name).includes(query));
+    const ids = new Set(matches.flatMap(tag => tag.meetingIds));
+    return meetings.filter(meeting => ids.has(meeting.id));
+  }
+
   function renderJobLists() {
-    const rows = state.recent.map(job => {
+    const meetings = filterMeetingsByTag(state.recent, state.tags, state.tagFilter);
+    const rows = meetings.map(job => {
       const label = {queued:'Sorban áll',running:'Feldolgozás',completed:'Elkészült',failed:'Hiba',canceled:'Megszakítva'}[job.status] || 'Ismeretlen';
       return `<div class="job-row"><div class="job-thumb">${icon('file')}</div><div class="job-details"><b>${escapeHtml(job.title)}</b><small>${escapeHtml(dateTime(job.time))} · ${escapeHtml(job.id)}</small>${meetingTagButtons(job)}</div><span class="mini-status ${escapeHtml(job.status)}">${label}</span><button class="btn btn-subtle job-open" type="button" data-open-job="${escapeHtml(job.id)}">Megnyitás ${icon('arrow')}</button><button class="btn btn-danger btn-delete-job" type="button" data-delete-job="${escapeHtml(job.id)}" aria-label="${escapeHtml(job.title)} törlése" title="Törlés a szerverről; már nem létező munkánál helyi elrejtés">${icon('trash')} Törlés</button></div>`;
     }).join('');
     const empty = `<div class="empty">${icon('file')}<b>Még nincs megjeleníthető megbeszélés</b><span>Indítsd el az első hangfeldolgozást, vagy állítsd vissza a helyileg elrejtett bejegyzéseket.</span></div>`;
-    $('dashboardJobs').innerHTML = rows || empty;
-    $('resultsJobs').innerHTML = rows || empty;
+    const noMatches = '<div class="empty" role="status">Nincs a címkeszűrésnek megfelelő megbeszélés.</div>';
+    const content = rows || (state.tagFilter.trim() ? noMatches : empty);
+    $('dashboardJobs').innerHTML = content;
+    $('resultsJobs').innerHTML = content;
     updateRestoreButton();
   }
   const translateStage = stage => ({queued:'Várakozás',starting:'Indítás',convert:'Hang előkészítése',whisper:'Whisper átirat',diarization:'Beszélők elkülönítése',summary:'Qwen összesítő',summary_queued:'Qwen folytatás sorban',summary_loading:'Qwen indítás',completed:'Elkészült',failed:'Hiba',canceled:'Megszakítva',interrupted:'Megszakadt'})[stage] || stage || 'Feldolgozás';
@@ -1200,6 +1228,15 @@
         for(const other of ['voiceConsentSegments','voiceConsentMatching'])$(other).checked=state.voiceConsent;
       });
     }
+    document.querySelectorAll('[data-tag-filter]').forEach(input => {
+      input.addEventListener('input', () => setTagFilter(input.value));
+    });
+    document.querySelectorAll('[data-clear-tag-filter]').forEach(button => {
+      button.addEventListener('click', () => {
+        button.parentElement.querySelector('input').focus();
+        setTagFilter('');
+      });
+    });
     $('dashboardJobs').addEventListener('click', toggleMeetingTag);
     $('resultsJobs').addEventListener('click', toggleMeetingTag);
     $('tagForm').addEventListener('submit', saveTag);
