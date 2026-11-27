@@ -56,13 +56,32 @@ public sealed class TagsController(MeetingNotesAuthDbContext db) : ControllerBas
     [HttpPost]
     public async Task<IActionResult> Create(TagInput input, CancellationToken ct)
     {
+        var tag = new MeetingTag { OwnerId = RequestClient.Get(HttpContext).OwnerId,
+            Name = string.Empty, NormalizedName = string.Empty };
+        db.MeetingTags.Add(tag);
+        return await SaveName(tag, input, ct);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Rename(int id, TagInput input, CancellationToken ct)
+    {
+        var ownerId = RequestClient.Get(HttpContext).OwnerId;
+        var tag = await db.MeetingTags.SingleOrDefaultAsync(t => t.Id == id && t.OwnerId == ownerId, ct);
+        if (tag is null)
+            return NotFound(new { error = "Nincs ilyen saját címke." });
+
+        return await SaveName(tag, input, ct);
+    }
+
+    private async Task<IActionResult> SaveName(MeetingTag tag, TagInput input, CancellationToken ct)
+    {
         var name = input.Name?.Trim();
         if (string.IsNullOrEmpty(name) || name.Length > 50)
             return BadRequest(new { error = "A címke neve 1–50 karakter lehet." });
 
-        var tag = new MeetingTag { OwnerId = RequestClient.Get(HttpContext).OwnerId,
-            Name = name, NormalizedName = name.Normalize().ToUpperInvariant() };
-        db.MeetingTags.Add(tag);
+        tag.Name = name;
+        tag.NormalizedName = name.Normalize().ToUpperInvariant();
+        var creating = db.Entry(tag).State == EntityState.Added;
         try
         {
             await db.SaveChangesAsync(ct);
@@ -71,6 +90,7 @@ public sealed class TagsController(MeetingNotesAuthDbContext db) : ControllerBas
         {
             return Conflict(new { error = "Ilyen nevű címkéd már van." });
         }
-        return StatusCode(StatusCodes.Status201Created, new TagResponse(tag.Id, tag.Name));
+        var response = new TagResponse(tag.Id, tag.Name);
+        return creating ? StatusCode(StatusCodes.Status201Created, response) : Ok(response);
     }
 }

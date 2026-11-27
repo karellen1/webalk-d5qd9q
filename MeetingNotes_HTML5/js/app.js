@@ -215,7 +215,17 @@
       renderJobLists();
       $('tagList').replaceChildren(...tags.map(tag => {
         const item = document.createElement('li');
-        item.textContent = tag.name;
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'btn btn-subtle';
+        edit.textContent = 'Átnevezés';
+        edit.setAttribute('aria-label', tag.name + ' átnevezése');
+        edit.addEventListener('click', () => {
+          setTagEditor(tag);
+          $('tagName').focus();
+          $('tagName').select();
+        });
+        item.append(tag.name + ' ', edit);
         return item;
       }));
       $('tagStatus').textContent = tags.length ? '' : 'Még nincs saját címkéd.';
@@ -224,15 +234,27 @@
     }
   }
 
-  async function createTag(event) {
+  function setTagEditor(tag) {
+    const form = $('tagForm');
+    form.dataset.editId = tag ? String(tag.id) : '';
+    $('tagName').value = tag?.name || '';
+    $('tagNameLabel').textContent = tag ? 'Címke új neve' : 'Új címke neve';
+    $('tagSave').textContent = tag ? 'Átnevezés mentése' : 'Címke létrehozása';
+    $('tagCancel').hidden = !tag;
+    $('tagStatus').textContent = '';
+  }
+
+  async function saveTag(event) {
     event.preventDefault();
     const session = state.session;
     const button = event.currentTarget.querySelector('button');
     button.disabled = true;
     try {
-      await json('/tags', { name: $('tagName').value.trim() });
+      const id = $('tagForm').dataset.editId;
+      const name = $('tagName').value.trim();
+      await json(id ? `/tags/${id}` : '/tags', { name }, id ? 'PUT' : 'POST');
       if (session !== state.session) return;
-      $('tagName').value = '';
+      setTagEditor(null);
       await loadTags();
     } catch (err) {
       if (session === state.session) $('tagStatus').textContent = err.message;
@@ -249,7 +271,7 @@
     $('tenantName').textContent = session.email || '—';
     $('userAvatar').textContent = (session.client || 'M').trim()[0].toLocaleUpperCase('hu-HU');
     $('stateTenant').textContent = 'Egy központi API-kulcs';
-    $('tagForm').reset();
+    setTagEditor(null);
     $('tagList').replaceChildren();
     $('tagStatus').textContent = '';
     loadTags();
@@ -1180,7 +1202,8 @@
     }
     $('dashboardJobs').addEventListener('click', toggleMeetingTag);
     $('resultsJobs').addEventListener('click', toggleMeetingTag);
-    $('tagForm').addEventListener('submit', createTag);
+    $('tagForm').addEventListener('submit', saveTag);
+    $('tagCancel').addEventListener('click', () => setTagEditor(null));
     $('downloadSegments').addEventListener('click',()=>download(`szakaszok_${state.currentJobId || 'megbeszeles'}.json`,state.lastSegments.length?JSON.stringify(state.lastSegments,null,2):'', 'application/json;charset=utf-8'));
     $('suggestBtn').addEventListener('click',()=>suggestPeople());
     $('approveBtn').addEventListener('click',approveMatches);

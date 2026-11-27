@@ -75,8 +75,9 @@
           <section class="panel padded" aria-labelledby="tagsTitle">
             <h2 id="tagsTitle">Saját címkék</h2>
             <form id="tagForm">
-              <label class="field">Új címke neve<input id="tagName" required maxlength="50"></label>
-              <button class="btn btn-soft" type="submit">Címke létrehozása</button>
+              <label class="field"><span id="tagNameLabel">Új címke neve</span><input id="tagName" required maxlength="50"></label>
+              <button class="btn btn-soft" type="submit" id="tagSave">Címke létrehozása</button>
+              <button class="btn btn-subtle" type="button" id="tagCancel" hidden>Mégse</button>
             </form>
             <p id="tagStatus" role="status"></p>
             <ul id="tagList"></ul>
