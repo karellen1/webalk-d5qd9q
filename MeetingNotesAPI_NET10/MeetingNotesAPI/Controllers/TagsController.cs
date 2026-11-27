@@ -14,12 +14,43 @@ public sealed class TagsController(MeetingNotesAuthDbContext db) : ControllerBas
     public sealed record TagResponse(int Id, string Name);
 
     [HttpGet]
-    public async Task<ActionResult<List<TagResponse>>> List(CancellationToken ct)
+    public async Task<IActionResult> List(CancellationToken ct)
     {
         var ownerId = RequestClient.Get(HttpContext).OwnerId;
-        return await db.MeetingTags.Where(tag => tag.OwnerId == ownerId)
+        var tags = await db.MeetingTags.Where(tag => tag.OwnerId == ownerId)
             .OrderBy(tag => tag.NormalizedName)
-            .Select(tag => new TagResponse(tag.Id, tag.Name)).ToListAsync(ct);
+            .Select(tag => new { tag.Id, tag.Name, MeetingIds = db.MeetingTagAssignments
+                .Where(link => link.TagId == tag.Id).Select(link => link.MeetingId).ToList() })
+            .ToListAsync(ct);
+        return Ok(tags);
+    }
+
+    [HttpPut("/api/meetings/{meetingId}/tags/{tagId:int}")]
+    public async Task<IActionResult> Assign(string meetingId, int tagId, CancellationToken ct)
+    {
+        // A middleware ellenőrzi a megbeszélés tulajdonosát. A címke is saját kell legyen.
+        var ownerId = RequestClient.Get(HttpContext).OwnerId;
+        if (!await db.MeetingTags.AnyAsync(tag => tag.Id == tagId && tag.OwnerId == ownerId, ct))
+            return NotFound(new { error = "Nincs ilyen saját címke." });
+
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO MeetingTagAssignments (MeetingId, TagId)
+            SELECT Id, {tagId} FROM MeetingJobs WHERE Id = {meetingId} AND OwnerId = {ownerId}
+            ON CONFLICT (MeetingId, TagId) DO NOTHING
+            """, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("/api/meetings/{meetingId}/tags/{tagId:int}")]
+    public async Task<IActionResult> Unassign(string meetingId, int tagId, CancellationToken ct)
+    {
+        var ownerId = RequestClient.Get(HttpContext).OwnerId;
+        if (!await db.MeetingTags.AnyAsync(tag => tag.Id == tagId && tag.OwnerId == ownerId, ct))
+            return NotFound(new { error = "Nincs ilyen saját címke." });
+
+        await db.MeetingTagAssignments.Where(link => link.MeetingId == meetingId && link.TagId == tagId)
+            .ExecuteDeleteAsync(ct);
+        return NoContent();
     }
 
     [HttpPost]

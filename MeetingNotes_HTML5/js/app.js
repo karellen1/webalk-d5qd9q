@@ -42,6 +42,7 @@
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* privát módban is működik a felület */ } }
   };
   const state = {
+    tags: [],
     session: null, view: 'dashboard', currentJob: null, currentJobId: null,
     lastSegments: [], transcript: '', summary: '', suggestions: {}, approvedNames: {},
     people: [], selectedPersonId: null, chosenMeetingFile: null, recordedSampleFile: null,
@@ -196,6 +197,7 @@
     authMode(mode);
     if (mode==='change') return; // a bejelentkezett felhasználó profilja marad
     state.session = null;
+    state.tags = [];
     state.currentJob = null; state.currentJobId = null; state.people = []; state.recent = [];
     state.lastSegments = []; state.transcript = ''; state.summary = '';
     $('jobDetail').hidden = true; $('sampleManager').hidden = true;
@@ -209,6 +211,8 @@
     try {
       const tags = await api('/tags');
       if (session !== state.session) return;
+      state.tags = tags;
+      renderJobLists();
       $('tagList').replaceChildren(...tags.map(tag => {
         const item = document.createElement('li');
         item.textContent = tag.name;
@@ -427,10 +431,39 @@
       }
     }
   }
+  function meetingTagButtons(job) {
+    if (!state.tags.length) return '';
+    const buttons = state.tags.map(tag => {
+      const assigned = tag.meetingIds.includes(job.id);
+      const action = assigned ? 'Levesz' : 'Hozzáad';
+      return `<button type="button" class="meeting-tag" data-tag-id="${tag.id}"
+        data-meeting-id="${escapeHtml(job.id)}" aria-pressed="${assigned}"
+        title="${action}: ${escapeHtml(tag.name)}">${assigned ? '✓' : '+'} ${escapeHtml(tag.name)}</button>`;
+    });
+    return `<div class="meeting-tags" role="group" aria-label="Címkék">${buttons.join('')}</div>`;
+  }
+
+  async function toggleMeetingTag(event) {
+    const button = event.target.closest('button[data-tag-id]');
+    if (!button) return;
+    const session = state.session;
+    const meeting = encodeURIComponent(button.dataset.meetingId);
+    const method = button.getAttribute('aria-pressed') === 'true' ? 'DELETE' : 'PUT';
+    button.disabled = true;
+    try {
+      await api(`/meetings/${meeting}/tags/${button.dataset.tagId}`, {method});
+      if (state.session === session) await loadTags();
+    } catch (err) {
+      if (state.session === session) toast(err.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function renderJobLists() {
     const rows = state.recent.map(job => {
       const label = {queued:'Sorban áll',running:'Feldolgozás',completed:'Elkészült',failed:'Hiba',canceled:'Megszakítva'}[job.status] || 'Ismeretlen';
-      return `<div class="job-row"><div class="job-thumb">${icon('file')}</div><div class="job-details"><b>${escapeHtml(job.title)}</b><small>${escapeHtml(dateTime(job.time))} · ${escapeHtml(job.id)}</small></div><span class="mini-status ${escapeHtml(job.status)}">${label}</span><button class="btn btn-subtle job-open" type="button" data-open-job="${escapeHtml(job.id)}">Megnyitás ${icon('arrow')}</button><button class="btn btn-danger btn-delete-job" type="button" data-delete-job="${escapeHtml(job.id)}" aria-label="${escapeHtml(job.title)} törlése" title="Törlés a szerverről; már nem létező munkánál helyi elrejtés">${icon('trash')} Törlés</button></div>`;
+      return `<div class="job-row"><div class="job-thumb">${icon('file')}</div><div class="job-details"><b>${escapeHtml(job.title)}</b><small>${escapeHtml(dateTime(job.time))} · ${escapeHtml(job.id)}</small>${meetingTagButtons(job)}</div><span class="mini-status ${escapeHtml(job.status)}">${label}</span><button class="btn btn-subtle job-open" type="button" data-open-job="${escapeHtml(job.id)}">Megnyitás ${icon('arrow')}</button><button class="btn btn-danger btn-delete-job" type="button" data-delete-job="${escapeHtml(job.id)}" aria-label="${escapeHtml(job.title)} törlése" title="Törlés a szerverről; már nem létező munkánál helyi elrejtés">${icon('trash')} Törlés</button></div>`;
     }).join('');
     const empty = `<div class="empty">${icon('file')}<b>Még nincs megjeleníthető megbeszélés</b><span>Indítsd el az első hangfeldolgozást, vagy állítsd vissza a helyileg elrejtett bejegyzéseket.</span></div>`;
     $('dashboardJobs').innerHTML = rows || empty;
@@ -1145,6 +1178,8 @@
         for(const other of ['voiceConsentSegments','voiceConsentMatching'])$(other).checked=state.voiceConsent;
       });
     }
+    $('dashboardJobs').addEventListener('click', toggleMeetingTag);
+    $('resultsJobs').addEventListener('click', toggleMeetingTag);
     $('tagForm').addEventListener('submit', createTag);
     $('downloadSegments').addEventListener('click',()=>download(`szakaszok_${state.currentJobId || 'megbeszeles'}.json`,state.lastSegments.length?JSON.stringify(state.lastSegments,null,2):'', 'application/json;charset=utf-8'));
     $('suggestBtn').addEventListener('click',()=>suggestPeople());

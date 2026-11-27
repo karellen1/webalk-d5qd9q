@@ -114,3 +114,7 @@
 .list-tools .btn{min-height:36px;padding:8px 12px;font-size:12px}
 @media(max-width:800px){.job-row{flex-wrap:wrap}.job-row .job-details{min-width:calc(100% - 65px)}.job-row .mini-status{margin-left:55px}.job-row .job-open{margin-left:auto}}
 @media(max-width:420px){.job-row .btn-delete-job{padding:8px 10px}.job-row .job-open{padding:8px 11px}.detail-actions{flex-wrap:wrap}}
+
+.meeting-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.meeting-tag { font: inherit; font-size: .8rem; cursor: pointer; border: 1px solid #aac6b4; border-radius: 1rem; padding: .15rem .6rem; color: #165237; background: white; }
+.meeting-tag[aria-pressed="true"] { background: #e3f4e8; border-color: #428454; font-weight: 600; }

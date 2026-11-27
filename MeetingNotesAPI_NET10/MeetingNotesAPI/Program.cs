@@ -183,6 +183,13 @@ using (var scope = app.Services.CreateScope())
         CreatedAtUtc TEXT NOT NULL);");
     await db.Database.ExecuteSqlRawAsync(
         "CREATE INDEX IF NOT EXISTS IX_MeetingJobs_OwnerId ON MeetingJobs (OwnerId);");
+    await db.Database.ExecuteSqlRawAsync("""
+        CREATE TABLE IF NOT EXISTS MeetingTagAssignments (
+            MeetingId TEXT NOT NULL REFERENCES MeetingJobs(Id) ON DELETE CASCADE,
+            TagId INTEGER NOT NULL REFERENCES MeetingTags(Id) ON DELETE CASCADE,
+            PRIMARY KEY (MeetingId, TagId));
+        CREATE INDEX IF NOT EXISTS IX_MeetingTagAssignments_TagId ON MeetingTagAssignments(TagId);
+        """);
 }
 
 // ============================================================================
