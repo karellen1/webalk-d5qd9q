@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/MeetingNotesAPI.Tests/MeetingNotesAPI.Tests.csproj" />
+  </Folder>
   <!-- TANANYAG: A solution a lenti, fordítható ASP.NET Core projektet tartalmazza. -->
   <Project Path="MeetingNotesAPI/MeetingNotesAPI.csproj" />
 </Solution>
